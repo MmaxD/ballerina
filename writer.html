@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Writer Panel</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    input, textarea, button { margin: 5px; padding: 5px; width: 300px; }
+    .box { border: 1px solid #ccc; padding: 15px; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <h2>📖 Writer Panel</h2>
+
+  <div class="box">
+    <h3>Add New Story</h3>
+    <input id="storyId" placeholder="Story ID"><br>
+    <input id="storyTitle" placeholder="Story Title"><br>
+    <button onclick="addStory()">Add Story</button>
+    <p id="storyMsg"></p>
+  </div>
+
+  <div class="box">
+    <h3>Add Chapter to Story</h3>
+    <input id="chapterStoryId" placeholder="Story ID"><br>
+    <input id="chapterId" placeholder="Chapter ID"><br>
+    <input id="chapterTitle" placeholder="Chapter Title"><br>
+    <textarea id="chapterContent" placeholder="Chapter Content"></textarea><br>
+    <button onclick="addChapter()">Add Chapter</button>
+    <p id="chapterMsg"></p>
+  </div>
+
+  <script>
+    const writerBase = "http://localhost:9090/writers";
+
+    async function addStory() {
+      const body = {
+        id: document.getElementById("storyId").value,
+        title: document.getElementById("storyTitle").value,
+        chapters: []
+      };
+      const res = await fetch(writerBase + "/story", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+      });
+      document.getElementById("storyMsg").innerText = await res.text();
+    }
+
+    async function addChapter() {
+      const storyId = document.getElementById("chapterStoryId").value;
+      const body = {
+        id: document.getElementById("chapterId").value,
+        title: document.getElementById("chapterTitle").value,
+        content: document.getElementById("chapterContent").value,
+        views: 0,
+        comments: []
+      };
+      const res = await fetch(writerBase + `/story/${storyId}/chapter`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+      });
+      document.getElementById("chapterMsg").innerText = await res.text();
+    }
+  </script>
+</body>
+</html>

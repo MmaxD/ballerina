@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Reader Panel</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    button { margin: 5px; }
+    .story { border: 1px solid #ccc; margin: 10px; padding: 10px; }
+    .chapter { margin-left: 20px; border-left: 3px solid #aaa; padding-left: 10px; }
+  </style>
+</head>
+<body>
+  <h2>👤 Reader Panel</h2>
+  <label>User ID: <input id="userId" value="user1"></label>
+  <button onclick="loadStories()">Load Stories</button>
+  <button onclick="checkProgress()">Check Progress</button>
+  <div id="stories"></div>
+  <div id="progress"></div>
+
+  <script>
+    const readerBase = "http://localhost:9091/readers";
+
+    async function loadStories() {
+      const res = await fetch(readerBase + "/stories");
+      const data = await res.json();
+      let html = "";
+      data.forEach(story => {
+        html += `<div class='story'><h3>${story.title}</h3>`;
+        story.chapters.forEach(chap => {
+          html += `<div class='chapter'>
+                    <b>${chap.title}</b> (Views: ${chap.views})<br>
+                    <button onclick="readChapter('${story.id}','${chap.id}')">Read</button>
+                    <div id='c_${chap.id}'></div>
+                   </div>`;
+        });
+        html += "</div>";
+      });
+      document.getElementById("stories").innerHTML = html;
+    }
+
+    async function readChapter(storyId, chapterId) {
+      const userId = document.getElementById("userId").value;
+      const res = await fetch(`${readerBase}/story/${storyId}/chapter/${chapterId}/user/${userId}`);
+      const chap = await res.json();
+      document.getElementById("c_" + chap.id).innerHTML =
+        `<p>${chap.content}</p>
+         <h4>Comments:</h4>
+         <ul>${chap.comments.map(c => `<li>${c}</li>`).join('')}</ul>
+         <input id='comment_${chap.id}' placeholder='Your comment'>
+         <button onclick="addComment('${storyId}','${chap.id}')">Add</button>`;
+      loadStories(); // refresh view count
+    }
+
+    async function addComment(storyId, chapterId) {
+      const comment = document.getElementById("comment_" + chapterId).value;
+      await fetch(`${readerBase}/story/${storyId}/chapter/${chapterId}/comment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(comment)
+      });
+      readChapter(storyId, chapterId);
+    }
+
+    async function checkProgress() {
+      const userId = document.getElementById("userId").value;
+      const res = await fetch(`${readerBase}/progress/${userId}`);
+      document.getElementById("progress").innerText = await res.text();
+    }
+  </script>
+</body>
+</html>
